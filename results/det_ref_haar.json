@@ -1,0 +1,22 @@
+{
+ "method": "haar",
+ "ckpt": null,
+ "iou": 0.5,
+ "n_images": 3226,
+ "speed": {
+  "mean_ms_per_image_incl_pre_post": 77.87933123459081,
+  "note": "original-resolution images, variable size"
+ },
+ "AP50": {
+  "easy": 0.42857338669063394,
+  "medium": 0.38336385625391745,
+  "hard": 0.18989543643685777
+ },
+ "AP50_exact_ranking": {
+  "easy": 0.42881374824259133,
+  "medium": 0.38353315013319433,
+  "hard": 0.1899760380090365
+ },
+ "eval_s": 2.465784788131714,
+ "n_detections": 12652
+}

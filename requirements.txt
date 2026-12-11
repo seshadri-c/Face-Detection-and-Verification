@@ -1,0 +1,15 @@
+# Tested on Python 3.10 (see docs/ENVIRONMENT.md). Install torch from the cu121 index first:
+#   pip install --index-url https://download.pytorch.org/whl/cu121 torch==2.2.2 torchvision==0.17.2
+numpy==1.26.4
+scipy==1.13.1
+scikit-learn==1.5.2
+matplotlib==3.9.2
+Pillow==10.2.0
+opencv-python-headless==4.10.0.84
+pytest==8.3.3
+faiss-cpu==1.8.0.post1
+pymongo==4.10.1
+gdown==5.2.0
+requests==2.32.3
+# reference baselines (installed with --no-deps because it pins torch<2.3 / pillow<10.3 loosely):
+facenet-pytorch==2.6.0

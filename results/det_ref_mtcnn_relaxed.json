@@ -1,0 +1,22 @@
+{
+ "method": "mtcnn_relaxed",
+ "ckpt": null,
+ "iou": 0.5,
+ "n_images": 3226,
+ "speed": {
+  "mean_ms_per_image_incl_pre_post": 279.55059988928815,
+  "note": "original-resolution images, variable size"
+ },
+ "AP50": {
+  "easy": 0.8217011650587503,
+  "medium": 0.7987022054569283,
+  "hard": 0.5522765717509757
+ },
+ "AP50_exact_ranking": {
+  "easy": 0.8252062330285326,
+  "medium": 0.8003605621232572,
+  "hard": 0.552902433403092
+ },
+ "eval_s": 10.804943561553955,
+ "n_detections": 35429
+}

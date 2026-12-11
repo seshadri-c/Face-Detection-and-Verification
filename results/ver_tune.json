@@ -1,0 +1,127 @@
+{
+ "configs": {
+  "default": {},
+  "small_net": {
+   "widths": [
+    8,
+    16,
+    32,
+    64,
+    96
+   ]
+  },
+  "long": {
+   "steps": 2000
+  },
+  "half_res": {
+   "input_scale": 0.5,
+   "steps": 1200
+  },
+  "drop_wd": {
+   "dropout": 0.3,
+   "wd": 0.001,
+   "steps": 1200
+  },
+  "low_lr_long": {
+   "lr": 0.0005,
+   "steps": 2000
+  },
+  "small_half_long": {
+   "widths": [
+    8,
+    16,
+    32,
+    64,
+    96
+   ],
+   "input_scale": 0.5,
+   "steps": 2000
+  }
+ },
+ "results": [
+  {
+   "config": "default",
+   "loss": "contrastive",
+   "mean_val_eer": 0.11788888888888889,
+   "std_val_eer": 0.03357775408321671
+  },
+  {
+   "config": "default",
+   "loss": "triplet",
+   "mean_val_eer": 0.09256296296296296,
+   "std_val_eer": 0.028214467681615528
+  },
+  {
+   "config": "small_net",
+   "loss": "contrastive",
+   "mean_val_eer": 0.11768888888888891,
+   "std_val_eer": 0.017446962152196925
+  },
+  {
+   "config": "small_net",
+   "loss": "triplet",
+   "mean_val_eer": 0.08301481481481482,
+   "std_val_eer": 0.021132771214499756
+  },
+  {
+   "config": "long",
+   "loss": "contrastive",
+   "mean_val_eer": 0.10871111111111109,
+   "std_val_eer": 0.04627129636114613
+  },
+  {
+   "config": "long",
+   "loss": "triplet",
+   "mean_val_eer": 0.08442222222222222,
+   "std_val_eer": 0.018102915664487747
+  },
+  {
+   "config": "half_res",
+   "loss": "contrastive",
+   "mean_val_eer": 0.11340000000000001,
+   "std_val_eer": 0.028878149950812608
+  },
+  {
+   "config": "half_res",
+   "loss": "triplet",
+   "mean_val_eer": 0.08596296296296296,
+   "std_val_eer": 0.010215429842092338
+  },
+  {
+   "config": "drop_wd",
+   "loss": "contrastive",
+   "mean_val_eer": 0.1221111111111111,
+   "std_val_eer": 0.02519347358168602
+  },
+  {
+   "config": "drop_wd",
+   "loss": "triplet",
+   "mean_val_eer": 0.09185925925925925,
+   "std_val_eer": 0.026535070356939635
+  },
+  {
+   "config": "low_lr_long",
+   "loss": "contrastive",
+   "mean_val_eer": 0.09474074074074074,
+   "std_val_eer": 0.024586099098097156
+  },
+  {
+   "config": "low_lr_long",
+   "loss": "triplet",
+   "mean_val_eer": 0.07038518518518519,
+   "std_val_eer": 0.027782425290223654
+  },
+  {
+   "config": "small_half_long",
+   "loss": "contrastive",
+   "mean_val_eer": 0.1298814814814815,
+   "std_val_eer": 0.029468780066847996
+  },
+  {
+   "config": "small_half_long",
+   "loss": "triplet",
+   "mean_val_eer": 0.0844222222222222,
+   "std_val_eer": 0.0360934285291713
+  }
+ ]
+}

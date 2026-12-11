@@ -1,0 +1,60 @@
+{
+ "n_pairs": 6000,
+ "protocol": "10-fold, threshold from other 9 folds, zero-shot, no alignment beyond funneling",
+ "raw_pixels": {
+  "accuracy_mean_std": [
+   0.6195,
+   0.026215453457836674
+  ],
+  "auc_mean_std": [
+   0.6688077777777778,
+   0.028529259422737832
+  ],
+  "eer_mean_std": [
+   0.378,
+   0.015999999999999993
+  ]
+ },
+ "facenet_vggface2": {
+  "accuracy_mean_std": [
+   0.9931666666666665,
+   0.003833333333333337
+  ],
+  "auc_mean_std": [
+   0.9993922222222222,
+   0.0005983733093011277
+  ],
+  "eer_mean_std": [
+   0.0066666666666666706,
+   0.0047140452079103235
+  ]
+ },
+ "orl_siamese_contrastive_split0": {
+  "accuracy_mean_std": [
+   0.6866666666666668,
+   0.02705960499013654
+  ],
+  "auc_mean_std": [
+   0.7470455555555555,
+   0.02466077129249493
+  ],
+  "eer_mean_std": [
+   0.313,
+   0.02248209163855634
+  ]
+ },
+ "orl_siamese_triplet_split0": {
+  "accuracy_mean_std": [
+   0.7106666666666667,
+   0.019020456823582818
+  ],
+  "auc_mean_std": [
+   0.769178888888889,
+   0.017864266318858724
+  ],
+  "eer_mean_std": [
+   0.2916666666666667,
+   0.01733653816526112
+  ]
+ }
+}

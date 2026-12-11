@@ -3,3 +3,11 @@ __pycache__/
 *.py~
 .DS_Store
 venv/
+data/*
+!data/LICENCES.md
+runs/
+venv/
+checkpoints/*.pt
+checkpoints_staged/
+__pycache__/
+.pytest_cache/
