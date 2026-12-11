@@ -7,8 +7,7 @@ import cv2
 import os
 import matplotlib.pyplot as plt
 
-DATA_PATH="/home/ecsuiplab/faceverification/yolo3/src_veri/olivetti faces/"
-#DATA_PATH="/home/dhriti/Documents/ISI/project/src_veri/olivettifaces/"
+DATA_PATH="./data/olivetti_faces/"  # folder of per-subject image directories, keep trailing slash
 def rgb2gray(rgb):
 
     r, g, b = rgb[:,:,0], rgb[:,:,1], rgb[:,:,2]
