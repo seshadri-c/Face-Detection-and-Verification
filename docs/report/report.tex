@@ -1,0 +1,93 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{graphicx,booktabs,hyperref,caption}
+\usepackage{microtype}
+\setlength{\parskip}{3pt}
+\title{Face Detection and Verification (v2):\\A Reproducible Re-implementation and Honest Evaluation}
+\author{Dhriti Saha and Seshadri Mazumder (IIIT Hyderabad)}
+\date{}
+\begin{document}
+\maketitle
+\begin{abstract}
+We report on a PyTorch re-implementation of a 2020 project on real-time face detection and verification. The original repository held only Python-2 Keras verification code and a brute-force MongoDB search; the detector was never committed and the report had no quantitative evaluation. We train a YOLO-style single-scale detector with two anchor sets and evaluate it on WIDER FACE val (Easy/Medium/Hard AP at IoU 0.5). We train Siamese embedding networks on ORL with identity-disjoint splits and report AUC, EER and TAR@FAR. The detector reaches AP 0.649/0.507/0.238 (k-means anchors) at 3.3~ms/image on a GPU, well below MTCNN (0.799/0.760/0.493). From-scratch Siamese models do not beat raw-pixel or PCA baselines on ORL, and do not transfer to LFW. We list the limitations plainly, including an unverified evaluator, a single seed per detector and a mild selection leak.
+\end{abstract}
+
+\section{Introduction}
+The 2020 project proposed a YOLO-style face detector, a Siamese verification network, and an embedding database for identifying faces. What was committed was Python-2 Keras verification code and a MongoDB search that stored each 4096-d embedding as one string field per dimension and looped over all documents. The report itself showed only qualitative detection figures, four hand-picked verification pairs, and a random split over \emph{images}, so the same subjects appeared in training and test. This version rebuilds the pipeline and measures it with standard protocols. The original files are kept in \texttt{legacy/}. All numbers below are copied from the repository's \texttt{README.md}, \texttt{docs/} and \texttt{results/RESULTS.md}; no experiment was rerun for this report.
+
+\section{Detector}
+\paragraph{Architecture.} Input is a 416$\times$416 letterboxed image; output is a 13$\times$13 grid with 3 anchors per cell and 5 values per anchor (tx, ty, tw, th, objectness; one class). The network (6.7\,M parameters) is a 5$\times$5 conv + 2$\times$2 max-pool stack as in the report (five pools), with BatchNorm and LeakyReLU instead of plain tanh, two extra conv layers and a linear 1$\times$1 prediction. It is single-scale; the report's ``multi-scale / up-sampling'' description was ambiguous and is not reproduced. The loss is YOLOv2-style (BCE for centre offsets, log-space MSE for width/height with small-box up-weighting, objectness BCE with an ignore region) rather than the report's plain MSE. Training: official WIDER FACE train split, 500 images held out (fixed seed) for epoch selection, 100 epochs, Adam with one-cycle LR, AMP, flip/zoom/colour augmentation. WIDER val is never used for selection.
+
+\paragraph{Anchors: k-means versus the paper.} The report's anchors (10,13), (16,30), (33,23) are tiny relative to what is needed, and the median training face is about 6.5$\times$8 px after letterboxing to 416. k-means (1$-$IoU distance) on WIDER train boxes gives (3.2,4.1), (6.9,8.9), (19.5,24.4), with mean best-anchor IoU 0.62 versus 0.39 for the report's anchors. Both variants were trained with an identical recipe and are reported separately; the k-means variant is a change to the method.
+
+\paragraph{Results.} Table~\ref{tab:det} gives AP on WIDER FACE val (3,226 images) with the official Easy/Medium/Hard subsets, using our numpy reimplementation of the official protocol (1000-threshold grid) and, in the last column, an exact-ranking AP. Our rows use the epoch (60 of 100) with best AP on the held-out train images; last-epoch results are lower (k-means 0.611/0.493/0.236; paper 0.514/0.419/0.201), i.e.\ later epochs overfit.
+
+\begin{table}[h]\centering\small
+\caption{WIDER FACE val, AP@IoU 0.5. Speed for ours: GPU fp16, batch 1, including NMS (GTX 1080 Ti shared with other jobs). MTCNN and Haar run at original resolution, so speeds are not directly comparable.}\label{tab:det}
+\begin{tabular}{@{}lccclp{3.6cm}@{}}\toprule
+Model & Easy & Med. & Hard & Exact ranking (E/M/H) & Speed\\\midrule
+Ours, k-means anchors & 0.649 & 0.507 & 0.238 & 0.673/0.519/0.243 & 3.3 ms GPU; 680 img/s (bs 32); 45 ms CPU\\
+Ours, paper anchors & 0.571 & 0.440 & 0.206 & 0.607/0.459/0.214 & same network\\
+MTCNN, defaults & 0.799 & 0.760 & 0.493 & 0.801/0.760/0.494 & 166 ms (GPU)\\
+MTCNN, relaxed & 0.822 & 0.799 & 0.552 & 0.825/0.800/0.553 & 280 ms (GPU)\\
+OpenCV Haar & 0.429 & 0.383 & 0.190 & 0.429/0.384/0.190 & 78 ms (CPU)\\\bottomrule
+\end{tabular}\end{table}
+
+\begin{figure}[h]\centering
+\includegraphics[width=0.78\linewidth]{../det_pr_curves.png}
+\caption{Precision--recall curves on WIDER FACE val (\texttt{docs/det\_pr\_curves.png}).}
+\end{figure}
+
+\paragraph{Reading.} (1) The data-derived anchors help clearly on Easy/Medium (+0.08/+0.07 AP, one seed each); the Hard gap is smaller. (2) The detector beats the Haar cascade on every subset and runs at roughly 300 images/s per GPU stream (680 img/s at batch 32), which supports the report's ``real-time'' claim, but accuracy is far below MTCNN, which is 0.15--0.3 AP higher on every subset at roughly 50--80$\times$ the latency. (3) Hard AP is capped by design: a 13$\times$13 grid with one box per (cell, anchor) and a median face of about 6.5$\times$8 px at 416 input.
+
+\section{Verification on ORL}
+\paragraph{Protocol.} ORL has 40 subjects $\times$ 10 images (112$\times$92 grayscale). Splits are subject-disjoint, 28/6/6 train/val/test subjects, repeated over 10 random subject permutations (seeds 0--9) with a fresh model per split. Val and test pairs are all unordered image pairs among the split's subjects: for 6 subjects, 270 genuine and 1,500 impostor pairs. The decision threshold is chosen on validation pairs only (maximum balanced accuracy); checkpoint selection uses validation EER; test pairs are touched once. We report mean $\pm$ std over splits, headline AUC/EER/TAR@FAR plus balanced accuracy because the pairs are imbalanced. Because 40 subjects are shared across splits, the std reflects split variability, not independent samples.
+
+\paragraph{Models.} Contrastive and batch-hard triplet metric learning with cosine scoring; and the original-style BCE formulation ($|e_1-e_2|$ with a sigmoid same/different head, here with a 128-d embedding and global average pooling). Embeddings are 128-d from a 5-block conv net ($\sim$0.5\,M parameters) on native 112$\times$92 input, with P$\times$K batches (14 subjects $\times$ 4 images) and flip/affine/brightness augmentation. Baselines: raw pixels (56$\times$46, mean-centred, cosine), PCA/eigenfaces (30 and 100 components, fit on training subjects only), and pretrained FaceNet (VGGFace2) zero-shot. FaceNet was trained on 3.3M images of other identities, so comparing to it is comparing to a model with vastly more data. A 7-configuration sweep selected on validation EER gave ``val-tuned'' variants; the ``a-priori'' rows use the default config.
+
+\begin{table}[h]\centering\small
+\caption{ORL verification, 10 subject-disjoint splits, mean $\pm$ std.}\label{tab:ver}
+\begin{tabular}{@{}lccccc@{}}\toprule
+Method & AUC & EER & Bal. acc. & TAR@FAR 1\%\\\midrule
+Triplet (val-tuned) & 0.950$\pm$0.023 & 0.116$\pm$0.042 & 0.866$\pm$0.039 & 0.603$\pm$0.120\\
+Triplet (a-priori) & 0.948$\pm$0.017 & 0.125$\pm$0.030 & 0.874$\pm$0.033 & 0.644$\pm$0.091\\
+Contrastive (val-tuned) & 0.924$\pm$0.022 & 0.156$\pm$0.030 & 0.830$\pm$0.047 & 0.484$\pm$0.095\\
+Contrastive (a-priori) & 0.896$\pm$0.039 & 0.188$\pm$0.055 & 0.806$\pm$0.071 & 0.526$\pm$0.116\\
+BCE head, abs-diff + sigmoid & 0.790$\pm$0.059 & 0.249$\pm$0.058 & 0.744$\pm$0.070 & 0.019$\pm$0.024\\
+Raw pixels (cosine) & 0.961$\pm$0.024 & 0.107$\pm$0.035 & 0.880$\pm$0.032 & 0.640$\pm$0.142\\
+PCA, 100 comps & 0.958$\pm$0.025 & 0.111$\pm$0.031 & 0.881$\pm$0.041 & 0.617$\pm$0.131\\
+FaceNet VGGFace2, zero-shot & 1.000$\pm$0.000 & 0.002$\pm$0.006 & 0.985$\pm$0.020 & 0.997$\pm$0.010\\\bottomrule
+\end{tabular}\end{table}
+
+\begin{figure}[h]\centering
+\includegraphics[width=0.78\linewidth]{../ver_eer.png}
+\caption{ORL verification summary (\texttt{docs/ver\_eer.png}).}
+\end{figure}
+
+\paragraph{Reading.} With only 28 training identities (280 images), our from-scratch Siamese networks do not beat the raw-pixel or PCA baselines, and the original BCE formulation is clearly the worst. The loss choice (triplet $>$ contrastive $>$ BCE) matters more than the hyper-parameter sweep; differences between configurations are within split noise. FaceNet is essentially perfect on ORL, which says more about ORL being easy and FaceNet's training data than about our models.
+
+\paragraph{LFW (zero-shot).} Official 10-fold pairs (6,000 pairs), threshold from the other 9 folds, funneled images with centre crop 150$\times$150 and no further alignment. Accuracy: FaceNet 0.993$\pm$0.004; ORL-trained triplet 0.711$\pm$0.019; contrastive 0.687$\pm$0.027; raw pixels 0.620$\pm$0.026. The ORL-trained models do not transfer to unconstrained faces.
+
+\section{Embedding index}
+In 2020 each embedding was a MongoDB document with one string field per dimension, and every query looped over all documents computing mean absolute difference; a face was ``new'' if the best distance exceeded a threshold, otherwise the 5 closest image paths were printed. \texttt{EmbeddingIndex} now performs exact cosine search over L2-normalised vectors (numpy or FAISS flat, identical results, tested) with the same open-set rule \texttt{identify(q, threshold)}, plus an optional MongoDB backend storing vectors as binary blobs. A single qualitative demo (detect-then-identify on a montage of three held-out ORL images) found all three faces; the triplet checkpoint correctly named one enrolled subject, correctly rejected the stranger, and missed the other enrolled subject (similarity 0.53--0.55 against threshold 0.633). This is one example, not an evaluation.
+
+\section{Issues in the 2020 report}
+(i) The detector was never committed and no AP or speed table existed. (ii) The verification split was random over images, so subjects overlapped between train and test; it was not identity-disjoint. (iii) Results were four hand-picked pairs (same-person distances 0.006, 0.007; different-person 0.019, 0.036) and a batch-of-4 prediction time, with no ROC, AUC, EER, or threshold selected on held-out data. (iv) The MongoDB search was brute-force over string fields. Those numbers are not comparable to anything reported here.
+
+\section{Limitations}
+\begin{itemize}\setlength\itemsep{0pt}
+\item \textbf{Evaluator parity unverified.} Our WIDER evaluator is a numpy reimplementation, unit-tested and sanity-checked (GT boxes as predictions give AP 0.9999 on all subsets), and compared line by line with the official MATLAB code, but the MATLAB tool was not executed; absolute numbers may differ in the third decimal.
+\item \textbf{One seed per detector.} No variance is reported; differences of $\sim$0.01 AP should not be over-interpreted, and the anchor comparison rests on a single run each.
+\item \textbf{Selection leak.} The ``val-tuned'' verification rows carry a small leak: validation subjects of one split are test subjects of another (disclosed in \texttt{face\_dv/ver/tune.py}).
+\item \textbf{MongoDB backend untested.} \texttt{README.md} describes the MongoDB backend as optional; the numpy/FAISS paths are the tested ones, and this report does not claim the MongoDB path was exercised.
+\item \textbf{Hard AP capped by the grid.} 13$\times$13 grid, one box per cell and anchor, median face about 6.5$\times$8 px.
+\item WIDER val is used as the test set (test labels are hidden); MTCNN's AP is a lower bound because its thresholds truncate the score range; MTCNN/Haar speeds are at original resolution and not comparable with our fixed 416 input; GPU speed was measured on a shared card.
+\item ORL is small, clean and near-frontal; 10 splits share subjects; LFW is zero-shot only and uses no alignment beyond funneling.
+\end{itemize}
+
+\section{Privacy and bias}
+The repository contains no personal images; pictures in tests, figures and demos come from WIDER FACE, ORL or LFW under their research terms, and no demo images are committed. ORL has 40 volunteers photographed in one lab in the early 1990s (mostly male, young, white, near-frontal), WIDER FACE is web imagery with its own selection biases, and nothing here measures error rates across skin tone, gender or age. The verification threshold is chosen on a small validation set and must not be used for any real access decision; zero errors on ORL says nothing about large-scale identification. The detector misses many small and crowded faces and must not be used to conclude that no face is present. FaceNet (VGGFace2) inherits the biases and consent issues of its training data. Intended use is research, teaching and benchmarking, not surveillance, access control, law enforcement or decisions about individuals.
+
+\section{Reproducibility}
+Code is MIT-licensed; datasets are not redistributed and keep their own licences (\texttt{data/LICENCES.md}). The environment is documented in \texttt{docs/ENVIRONMENT.md} (PyTorch 2.2.2, torchvision 0.17.2, facenet-pytorch 2.6.0 installed without dependencies). \texttt{scripts/run\_all.sh} runs download, caching, training of both detectors, evaluation, ORL experiments and \texttt{results/RESULTS.md} sequentially on one GPU; individual steps are listed in the README. Raw per-run JSON is in \texttt{results/}. Checkpoints (two detectors; contrastive, triplet and BCE models for ORL split 0 only) are released with SHA-256 sums in \texttt{checkpoints/SHA256SUMS}; verify with \texttt{sha256sum -c SHA256SUMS}. Tests: \texttt{python -m pytest -q}. Citations to include when reusing this work: WIDER FACE (Yang et al., CVPR 2016), ORL (Samaria and Harter, 1994), LFW (Huang et al., 2007), FaceNet (Schroff et al., 2015), and YOLO (Redmon et al.).
+\end{document}

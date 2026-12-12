@@ -23,6 +23,8 @@ Single training seed per detector. Evaluator = our numpy reimplementation of the
 
 Our rows are the epoch (60 of 100) with best AP on 500 held-out *train* images; last-epoch (100) results are in `results/`
 (0.611/0.493/0.236 and 0.514/0.419/0.201: later epochs overfit). GPU = GTX 1080 Ti shared with other jobs.
+Technical report: [docs/REPORT.pdf](docs/REPORT.pdf) (source in `docs/report/report.tex`).
+
 Plot: [docs/det_pr_curves.png](docs/det_pr_curves.png). Full table: [results/RESULTS.md](results/RESULTS.md).
 
 Take-aways: (1) the data-derived anchors help clearly on Easy/Medium (+0.08/+0.07 AP, one seed each; the Hard gap is smaller), but neither variant

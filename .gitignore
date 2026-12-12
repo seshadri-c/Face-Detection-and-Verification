@@ -11,3 +11,8 @@ checkpoints/*.pt
 checkpoints_staged/
 __pycache__/
 .pytest_cache/
+
+*.aux
+*.log
+*.out
+*.toc
