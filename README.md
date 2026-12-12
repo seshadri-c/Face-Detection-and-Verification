@@ -131,3 +131,7 @@ licences (`data/LICENCES.md`): WIDER FACE (non-commercial research), ORL/AT&T (r
 facenet-pytorch (MIT code; weights trained on VGGFace2). If you use this work please also cite WIDER FACE (Yang et al., CVPR 2016), ORL
 (Samaria & Harter, 1994), LFW (Huang et al., 2007), FaceNet (Schroff et al., 2015), YOLO (Redmon et al.) and the original report by
 Dhriti Saha and Seshadri Mazumder (IIIT Hyderabad).
+
+## Licence
+
+Code: MIT (see [LICENSE](LICENSE)). Datasets and pretrained models used here keep their own licences; no dataset is redistributed. Trained weights follow the terms of the data they were trained on (see the checkpoint cards).
