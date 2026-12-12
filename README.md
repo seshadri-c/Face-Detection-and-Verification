@@ -115,7 +115,7 @@ python demo.py verify --a face1.png --b face2.png --emb_ckpt checkpoints/siamese
 chosen configs are `contrastive=low_lr_long,triplet=low_lr_long` (`python -m face_dv.ver.train --config ...`).
 
 ## Checkpoints
-See [checkpoints/README.md](checkpoints/README.md) (names, sizes, sha256, model cards, how to evaluate). Links: `TBD-after-upload`.
+See [checkpoints/README.md](checkpoints/README.md) (names, sizes, sha256, model cards, how to evaluate). Links: [download](https://github.com/seshadri-c/Face-Detection-and-Verification/releases/tag/v2.0-checkpoints).
 
 ## Limitations
 * Detection: one seed per variant; single scale; 13x13 grid caps recall on small/crowded faces; evaluated with our reimplementation of the
