@@ -84,7 +84,7 @@ The median WIDER FACE training face is about 6.5x8 px after letterboxing to 416,
 looped over all documents computing mean absolute difference; a face was "new" if the best distance exceeded a threshold
 and otherwise the 5 closest image paths were printed (kept in `legacy/Source/database.py`). Now `EmbeddingIndex` does exact cosine search
 over L2-normalised vectors (numpy or FAISS flat, same results, tested) with the same open-set rule
-(`identify(q, threshold)`), plus an optional MongoDB backend that stores vectors as binary blobs.
+(`identify(q, threshold)`), plus an optional MongoDB backend that stores vectors as binary blobs. The numpy and FAISS backends are tested and agree; the MongoDB backend is untested.
 
 ## Quickstart
 ```bash
